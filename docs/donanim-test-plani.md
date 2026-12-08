@@ -6,9 +6,9 @@ Kaynak: `ocpp-evse-hasan.kicad_sch` (KiCad netlist'i `kicad-cli` ile çıkarıld
 
 | Blok | Bileşenler | Bağlantı |
 |---|---|---|
-| Kontrolcü | Raspberry Pi Zero 2 W (A1) | I2C: GPIO2/3 · PWM: GPIO12 (PWM0) |
+| Kontrolcü | Raspberry Pi Zero 2 W (A1) | I2C: GPIO2/3 · PWM: GPIO18 (PWM0) |
 | Negatif besleme | TC1044S (IC4), C13, C5, C26 | +12 V → ≈ -12 V (op-amp V-) |
-| Pilot üreteci | LM358BA (IC1A), R8/R9 100k, C15 | +IN = GPIO12, -IN = 1.65 V referans → **karşılaştırıcı** |
+| Pilot üreteci | LM358BA (IC1A), R8/R9 100k, C15 | +IN = GPIO18, -IN = 1.65 V referans → **karşılaştırıcı** |
 | Pilot çıkışı | R1 1k, TVS1 P6SMB16CA | IC1A OUT → R1 → **PILOT** (Type 2 CP) |
 | Pilot ölçümü | R7 200k, R6 56k, R5 47k → ADS1115 **A0** | Ofsetli bölücü: ±12 V → 0.23…2.95 V |
 | Proximity | R2 330R (+3.3 V), C1 → ADS1115 **A1** | Type 2 PP |
@@ -16,7 +16,7 @@ Kaynak: `ocpp-evse-hasan.kicad_sch` (KiCad netlist'i `kicad-cli` ile çıkarıld
 | NFC | PN532 (U2) | I2C **0x24** |
 
 **Çalışma mantığı**
-- GPIO12 = HIGH → op-amp çıkışı +12 V, LOW → -12 V. Yazılım GPIO12'ye **1 kHz donanım PWM'i** verir.
+- GPIO18 = HIGH → op-amp çıkışı +12 V, LOW → -12 V. Yazılım GPIO18'ye **1 kHz donanım PWM'i** verir.
   - %100 = sabit +12 V (A/B: hazır, şarj izni yok)
   - %26.7 = 16 A teklifi (IEC 61851-1: duty = A / 0.6)
   - %0 = -12 V (F: kullanım dışı)
@@ -24,7 +24,7 @@ Kaynak: `ocpp-evse-hasan.kicad_sch` (KiCad netlist'i `kicad-cli` ile çıkarıld
 
 ### Yazılımda düzeltilen uyumsuzluklar
 1. **Eski formül `V_cp = V_adc × 4.0303` bu devreye uymuyordu.** Devre ofsetli bölücü kullanıyor (R5 +3.3 V'a çekiyor). Eski formülle 6 V (C) "Connected", 0 V ise "Charging" olarak okunuyordu. Yeni formül `cp_voltage_from_adc` şematikteki R7/R6/R5 değerlerini kullanıyor.
-2. **GPIO12'ye hiç PWM verilmiyordu.** GPIO boşta kaldığında karşılaştırıcı -12 V üretir, araç da hiçbir zaman şarja başlamaz (gerçek araç PWM görmeden C durumuna geçmez). Artık `hardware/pilot.py` dosyası bunu yönetiyor.
+2. **GPIO18'ye hiç PWM verilmiyordu.** GPIO boşta kaldığında karşılaştırıcı -12 V üretir, araç da hiçbir zaman şarja başlamaz (gerçek araç PWM görmeden C durumuna geçmez). Artık `hardware/pilot.py` dosyası bunu yönetiyor.
 3. **PP (A1) okunmuyordu.** Artık kablo kapasitesi (13/20/32/63 A) okunuyor ve teklif edilen akım `min(MAX_CURRENT_A, kablo)` ile sınırlanıyor.
 
 ## 2. Şematikte dikkat edilmesi gerekenler
@@ -58,7 +58,7 @@ sudo raspi-config              # Interface Options → I2C: Enable, Serial: logi
 `/boot/firmware/config.txt` dosyasına ekle:
 ```
 dtparam=i2c_arm=on
-dtoverlay=pwm,pin=12,func=4
+dtoverlay=pwm,pin=18,func=2
 dtoverlay=disable-bt
 ```
 

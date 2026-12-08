@@ -3,7 +3,7 @@
   <img src="https://img.shields.io/badge/Python-3.9+-green?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.9+">
   <img src="https://img.shields.io/badge/WebSocket-RFC%206455-orange?style=for-the-badge" alt="WebSocket">
   <img src="https://img.shields.io/badge/IEC-61851--1-purple?style=for-the-badge" alt="IEC 61851-1">
-  <img src="https://img.shields.io/badge/Tests-82%20Passing-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Pytest">
+  <img src="https://img.shields.io/badge/Tests-86%20Passing-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Pytest">
   <img src="https://img.shields.io/badge/Raspberry%20Pi-Compatible-c51a4a?style=for-the-badge&logo=raspberrypi&logoColor=white" alt="Raspberry Pi">
   <img src="https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge" alt="MIT License">
 </p>
@@ -24,7 +24,7 @@ custom pilot board (see `docs/donanim-test-plani.md`), and falls back to a
 simulated EV / meter / NFC reader on a desktop PC.
 
 - **Card per session** — every charge starts and ends with an NFC tap; the card UID (or a mapped idTag) is authorized by the CSMS.
-- **Real control pilot** — GPIO12 hardware PWM drives an LM358 comparator to ±12 V; ADS1115 reads the pilot (A0) and cable PP (A1).
+- **Real control pilot** — GPIO18 hardware PWM drives an LM358 comparator to ±12 V; ADS1115 reads the pilot (A0) and cable PP (A1).
 - **OCPP-correct** — idTagInfo checks, one outstanding CALL at a time, CALLERROR for unsupported actions, Remote Start/Stop validation, ChangeAvailability, real configuration keys, TriggerMessage, Reset.
 - **Resilient** — reconnects with backoff after any drop, heartbeat watchdog, StopTransaction queued while offline.
 
@@ -35,7 +35,7 @@ simulated EV / meter / NFC reader on a desktop PC.
                   │   Raspberry Pi Zero 2 W      │
                   └──────────────┬───────────────┘
      ┌──────────────┬────────────┴─────┬──────────────────┐
-     ▼ UART         ▼ I2C              ▼ I2C              ▼ GPIO12 (PWM0)
+     ▼ UART         ▼ I2C              ▼ I2C              ▼ GPIO18 (PWM0)
 ┌──────────┐  ┌──────────────┐  ┌──────────┐  ┌──────────────────────┐
 │ Nextion  │  │ ADS1115 0x48 │  │ PN532    │  │ LM358 comparator     │
 │ HMI      │  │ A0=CP  A1=PP │  │ NFC 0x24 │  │ ±12 V (TC1044S) → CP │
@@ -77,7 +77,7 @@ graph TD
 │   ├── session.py               # energy & power calculation
 │   ├── protocol/client.py       # OCPP-J client
 │   ├── protocol/messages.py     # enums, CallResult, OcppCallError
-│   ├── hardware/pilot.py        # GPIO12 PWM, duty ↔ current
+│   ├── hardware/pilot.py        # GPIO18 PWM, duty ↔ current
 │   ├── hardware/cp_signal.py    # ADS1115, CP divider math, PP decoding
 │   ├── hardware/nfc.py          # PN532 over I2C
 │   ├── hardware/display.py      # Nextion
@@ -89,16 +89,195 @@ graph TD
     └── donanim-test-plani.md    # schematic analysis & perfboard test plan (TR)
 ```
 
-## 🚀 Getting Started
+## 🚀 Installation
+
+Requirements: **Python 3.9+** and **git**. The repository is
+[`hasanyildiz12/ocpp-evse-charger-sim`](https://github.com/hasanyildiz12/ocpp-evse-charger-sim).
+
+Two dependency files:
+
+| File | Use it on | Installs |
+|---|---|---|
+| `requirements.txt` | Desktop (Windows / Linux / macOS), simulation only | `websockets`, `pyserial`, `python-dotenv`, `pytest`, `pytest-asyncio` |
+| `requirements-pi.txt` | Raspberry Pi with the pilot board | everything in `requirements.txt` + `rpi-hardware-pwm`, `adafruit-circuitpython-ads1x15`, `smbus2` |
+
+### A) Desktop (simulation)
+
+**1. Clone the repository**
 
 ```bash
-pip install -r requirements.txt          # desktop
-pip install -r requirements-pi.txt       # Raspberry Pi
-cp .env.example .env                     # then edit CSMS_URL, BASIC_AUTH_*, NFC_ID_TAG_MAP
+git clone https://github.com/hasanyildiz12/ocpp-evse-charger-sim.git
+cd ocpp-evse-charger-sim
+```
+
+**2. Create and activate a virtual environment**
+
+Windows (PowerShell):
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+> If PowerShell blocks the script, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
+
+Linux / macOS:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+**3. Install the dependencies**
+
+```bash
+pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+**4. Create the `.env` file**
+
+```bash
+cp .env.example .env                 # Linux / macOS
+Copy-Item .env.example .env          # Windows PowerShell
+```
+
+Edit `.env` and set at least:
+
+| Key | Meaning |
+|---|---|
+| `CSMS_URL` | CSMS WebSocket URL, e.g. `wss://your-csms/ws/CP-1` |
+| `CHARGE_BOX_ID` | Charge point identity registered on the CSMS |
+| `BASIC_AUTH_USER` / `BASIC_AUTH_PASSWORD` | OCPP basic-auth credentials, if the CSMS uses them |
+| `HARDWARE_MODE` | `sim` on a desktop |
+| `NFC_ID_TAG_MAP` | optional `UID:idTag` pairs, e.g. `97350E07:my-idtag` |
+
+Every field in `src/ocpp_charger/config.py` can be set this way: use the field name in upper case. `.env` is in `.gitignore`; never commit it.
+
+**5. Run**
+
+```bash
 python main.py
 ```
 
-On the Pi, enable I2C and the PWM overlay first (see `docs/donanim-test-plani.md`).
+Type the console commands below to plug in a virtual EV and tap a card.
+
+### B) Raspberry Pi Zero 2 W (real hardware)
+
+Tested target: Raspberry Pi OS (Bookworm) with the pilot board described in
+[`docs/donanim-test-plani.md`](docs/donanim-test-plani.md).
+
+> ⚠️ Do not connect mains voltage to the board before the contactor and RCD are fitted. Do the first tests at low voltage only (12 V / 3.3 V).
+
+**1. System packages**
+
+```bash
+sudo apt update
+sudo apt install -y git python3-venv python3-pip i2c-tools
+```
+
+**2. Enable I2C and the serial port**
+
+```bash
+sudo raspi-config
+```
+
+Interface Options → **I2C: Enable**. Serial Port → login shell: **No**, serial hardware: **Yes**.
+
+**3. Enable the pilot PWM and the UART**
+
+Add these lines to `/boot/firmware/config.txt`:
+
+```text
+dtparam=i2c_arm=on
+dtoverlay=pwm,pin=18,func=2
+dtoverlay=disable-bt
+```
+
+Then reboot:
+
+```bash
+sudo reboot
+```
+
+**4. Check the I2C devices**
+
+```bash
+i2cdetect -y 1
+```
+
+`48` (ADS1115) and `24` (PN532) must show. If one is missing, see the troubleshooting section in `docs/donanim-test-plani.md`.
+
+**5. Clone and install**
+
+Bookworm does not allow `pip install` into the system Python, so use a virtual environment:
+
+```bash
+git clone https://github.com/hasanyildiz12/ocpp-evse-charger-sim.git
+cd ocpp-evse-charger-sim
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+pip install -r requirements-pi.txt
+cp .env.example .env
+nano .env
+```
+
+In `.env`, set `CSMS_URL`, `CHARGE_BOX_ID`, `BASIC_AUTH_*` and `NFC_ID_TAG_MAP` as on the desktop.
+Use `HARDWARE_MODE=pi` in the field: the charger then refuses to start if a device is missing.
+
+**6. Bench-test the pilot board** (no CSMS needed)
+
+```bash
+python main.py pilot-test
+```
+
+Commands: `high`, `low`, `pwm 16`, `duty 50`, `read`, `watch`, `table`, `q`.
+Compare the readings with the expected table in `docs/donanim-test-plani.md`.
+
+**7. Run the charger**
+
+```bash
+python main.py
+```
+
+**8. (Optional) Start on boot with systemd**
+
+Create `/etc/systemd/system/ocpp-charger.service`. Replace `<user>` and the path with your own:
+
+```ini
+[Unit]
+Description=OCPP EVSE charger
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=<user>
+WorkingDirectory=/home/<user>/ocpp-evse-charger-sim
+ExecStart=/home/<user>/ocpp-evse-charger-sim/.venv/bin/python main.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now ocpp-charger
+journalctl -u ocpp-charger -f        # follow the logs
+```
+
+### Updating
+
+```bash
+cd ocpp-evse-charger-sim
+git pull
+source .venv/bin/activate            # Windows: .\.venv\Scripts\Activate.ps1
+pip install -r requirements-pi.txt   # desktop: requirements.txt
+```
+
+## 🎮 Usage
 
 ### Console commands
 
@@ -109,13 +288,10 @@ On the Pi, enable I2C and the PWM overlay first (see `docs/donanim-test-plani.md
 | `ev A..E`, `pp 13/20/32/63/none` | (sim) force pilot state / cable rating |
 | `stop`, `status`, `q` | stop session, show state, quit |
 
-### Bench-testing the pilot board
-
-```bash
-python main.py pilot-test     # high / low / pwm 16 / watch / table
-```
-
 ## 🧪 Tests
+
+Run the tests from the repository root, with the virtual environment active.
+No hardware or CSMS is needed.
 
 ```bash
 python -m pytest

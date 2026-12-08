@@ -1,6 +1,6 @@
 """Control Pilot PWM output.
 
-Schematic: GPIO12 (PWM0) → LM358 IC1A +IN, -IN held at 1.65 V by R8/R9.
+Schematic: GPIO18 (PWM0) → LM358 IC1A +IN, -IN held at 1.65 V by R8/R9.
 The op-amp works as a comparator powered from +12 V / TC1044S (-12 V), so
 GPIO high → pilot ≈ +12 V, GPIO low → pilot ≈ -12 V, through R1 (1 kΩ).
 
@@ -75,7 +75,7 @@ class IPilotPwm(ABC):
 class RpiHardwarePwm(IPilotPwm):
     """Kernel hardware PWM via sysfs (package ``rpi-hardware-pwm``).
 
-    /boot/firmware/config.txt needs: ``dtoverlay=pwm,pin=12,func=4``
+    /boot/firmware/config.txt needs: ``dtoverlay=pwm,pin=18,func=2``
     (Pi Zero 2 W / 3 / 4: chip 0, channel 0. Pi 5: chip 2.)
     """
 

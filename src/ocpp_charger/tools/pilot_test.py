@@ -2,7 +2,7 @@
 
     python main.py pilot-test
 
-Drives GPIO12 and prints what the ADS1115 sees on A0 (PILOTREAD) and A1 (PP),
+Drives GPIO18 and prints what the ADS1115 sees on A0 (PILOTREAD) and A1 (PP),
 converted with the schematic's resistor values, so the perfboard can be
 checked against the expected table in docs/donanim-test-plani.md.
 """
@@ -25,8 +25,8 @@ from ocpp_charger.hardware.cp_signal import (
 from ocpp_charger.hardware.pilot import RpiHardwarePwm, duty_from_current
 
 HELP = """Komutlar:
-  high            GPIO12 sürekli HIGH → pilot +12 V (standby)
-  low             GPIO12 sürekli LOW  → pilot -12 V
+  high            GPIO18 sürekli HIGH → pilot +12 V (standby)
+  low             GPIO18 sürekli LOW  → pilot -12 V
   pwm <A>         1 kHz PWM, akıma göre duty (ör. pwm 16 → %26.7)
   duty <yüzde>    1 kHz PWM, doğrudan duty (ör. duty 50)
   read            tek ölçüm
@@ -56,7 +56,8 @@ def main() -> None:
         pwm.open()
         print("PWM açıldı → pilot +12 V (high)")
     except Exception as e:
-        print(f"UYARI: PWM açılamadı ({e}). config.txt'de 'dtoverlay=pwm,pin=12,func=4' var mı? "
+        pwm = None
+        print(f"UYARI: PWM açılamadı ({e}). config.txt'de 'dtoverlay=pwm,pin=18,func=2' var mı? "
               "pip install rpi-hardware-pwm ? Yalnızca okuma yapılacak.")
 
     def measure() -> None:

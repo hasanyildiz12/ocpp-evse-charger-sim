@@ -40,7 +40,7 @@ class Hardware:
     simulated: list
 
 
-PWM_HINT = ("/boot/firmware/config.txt dosyasına 'dtoverlay=pwm,pin=12,func=4' ekleyip yeniden başlat; "
+PWM_HINT = ("/boot/firmware/config.txt dosyasına 'dtoverlay=pwm,pin=18,func=2' ekleyip yeniden başlat; "
             "/sys/class/pwm/pwmchip0 görünmeli. Paket: pip install rpi-hardware-pwm")
 ADS1115_HINT = ("'i2cdetect -y 1' çıktısında 48 görünmeli. Kontrol et: VDD→3.3V (pin 1), GND (pin 6), "
                 "SDA→GPIO2 (pin 3), SCL→GPIO3 (pin 5), ADDR→GND (boşta kalırsa adres belirsiz)")
@@ -77,7 +77,7 @@ def build_hardware(config: ChargePointConfig, logger: Logger) -> Hardware:
             pwm = real
             logger("INFO", f"Pilot PWM hazır (chip {config.pwm_chip} ch {config.pwm_channel}, {config.pwm_frequency_hz} Hz)")
         except Exception as e:
-            fallback("Pilot PWM (GPIO12)", e, PWM_HINT)
+            fallback("Pilot PWM (GPIO18)", e, PWM_HINT)
     if isinstance(pwm, MockPilotPwm):
         pwm.open()
 

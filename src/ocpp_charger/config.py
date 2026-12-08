@@ -82,7 +82,7 @@ class ChargePointConfig:
     # sim : everything simulated (desktop)
     hardware_mode: str = "auto"
 
-    # ─── Control Pilot PWM (GPIO12 / PWM0 → LM358 comparator → ±12 V) ───────
+    # ─── Control Pilot PWM (GPIO18 / PWM0 → LM358 comparator → ±12 V) ───────
     pwm_chip: int = 0
     pwm_channel: int = 0
     pwm_frequency_hz: int = 1000
