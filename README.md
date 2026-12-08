@@ -94,6 +94,8 @@ graph TD
 Requirements: **Python 3.9+** and **git**. The repository is
 [`hasanyildiz12/ocpp-evse-charger-sim`](https://github.com/hasanyildiz12/ocpp-evse-charger-sim).
 
+> The current code is on the **`develop`** branch; `main` holds an older version. The clone commands below use `-b develop`.
+
 Two dependency files:
 
 | File | Use it on | Installs |
@@ -106,7 +108,7 @@ Two dependency files:
 **1. Clone the repository**
 
 ```bash
-git clone https://github.com/hasanyildiz12/ocpp-evse-charger-sim.git
+git clone -b develop https://github.com/hasanyildiz12/ocpp-evse-charger-sim.git
 cd ocpp-evse-charger-sim
 ```
 
@@ -213,7 +215,7 @@ i2cdetect -y 1
 Bookworm does not allow `pip install` into the system Python, so use a virtual environment:
 
 ```bash
-git clone https://github.com/hasanyildiz12/ocpp-evse-charger-sim.git
+git clone -b develop https://github.com/hasanyildiz12/ocpp-evse-charger-sim.git
 cd ocpp-evse-charger-sim
 python3 -m venv .venv
 source .venv/bin/activate
